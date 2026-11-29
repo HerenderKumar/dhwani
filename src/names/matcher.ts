@@ -105,10 +105,10 @@ export function findCandidates(transcript: string, index: ContactIndex): Candida
   for (const s of spans) {
     for (const form of index.forms) {
       const sound = Math.max(
-        nameSimilarity(s.coreKey, form.coreKey),
-        nameSimilarity(s.fullKey, form.fullKey),
+        nameSimilarity(s.coreKey, form.coreKey, MIN_SIMILARITY),
+        nameSimilarity(s.fullKey, form.fullKey, MIN_SIMILARITY),
       );
-      const shortForm = prefixSimilarity(s.coreKey, form.coreKey);
+      const shortForm = prefixSimilarity(s.coreKey, form.coreKey, MIN_SIMILARITY);
       const similarity = Math.max(sound, shortForm);
       if (similarity < MIN_SIMILARITY) continue;
 

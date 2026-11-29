@@ -3,3 +3,4 @@ node_modules/
 # personal research notes, not part of the submission
 voice-agent-ideas.md
 docs/
+dist/

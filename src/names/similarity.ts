@@ -35,31 +35,52 @@ function insertDeleteCost(c: string): number {
   return 1;
 }
 
-function weightedDistance(a: string, b: string): number {
-  let prev = new Array<number>(b.length + 1);
-  prev[0] = 0;
-  for (let j = 1; j <= b.length; j++) prev[j] = prev[j - 1]! + insertDeleteCost(b[j - 1]!);
+// Cost tables by character code, so the inner loop does no string work.
+const SUB = new Float64Array(128 * 128);
+const INS = new Float64Array(128);
+for (let x = 0; x < 128; x++) {
+  INS[x] = insertDeleteCost(String.fromCharCode(x));
+  for (let y = 0; y < 128; y++) SUB[x * 128 + y] = substitutionCost(String.fromCharCode(x), String.fromCharCode(y));
+}
+let rowA = new Float64Array(64);
+let rowB = new Float64Array(64);
 
+/** Weighted edit distance; returns Infinity as soon as it must exceed maxDist. */
+function weightedDistance(a: string, b: string, maxDist = Infinity): number {
+  const n = b.length;
+  if (rowA.length < n + 1) { rowA = new Float64Array(2 * n + 2); rowB = new Float64Array(2 * n + 2); }
+  let prev = rowA, cur = rowB;
+  prev[0] = 0;
+  for (let j = 1; j <= n; j++) prev[j] = prev[j - 1]! + INS[b.charCodeAt(j - 1) & 127]!;
   for (let i = 1; i <= a.length; i++) {
-    const cur = new Array<number>(b.length + 1);
-    cur[0] = prev[0]! + insertDeleteCost(a[i - 1]!);
-    for (let j = 1; j <= b.length; j++) {
-      cur[j] = Math.min(
-        prev[j]! + insertDeleteCost(a[i - 1]!),
-        cur[j - 1]! + insertDeleteCost(b[j - 1]!),
-        prev[j - 1]! + substitutionCost(a[i - 1]!, b[j - 1]!),
-      );
+    const ca = a.charCodeAt(i - 1) & 127;
+    const del = INS[ca]!;
+    cur[0] = prev[0]! + del;
+    let rowMin = cur[0]!;
+    for (let j = 1; j <= n; j++) {
+      const cb = b.charCodeAt(j - 1) & 127;
+      let v = prev[j]! + del;
+      const ins = cur[j - 1]! + INS[cb]!;
+      if (ins < v) v = ins;
+      const sub = prev[j - 1]! + SUB[ca * 128 + cb]!;
+      if (sub < v) v = sub;
+      cur[j] = v;
+      if (v < rowMin) rowMin = v;
     }
-    prev = cur;
+    if (rowMin > maxDist) return Infinity; // every path to the end crosses this row
+    const t = prev; prev = cur; cur = t;
   }
-  return prev[b.length]!;
+  return prev[n]!;
 }
 
-export function nameSimilarity(a: string, b: string): number {
+/** With atLeast > 0, any score below it may come back as 0 (faster). */
+export function nameSimilarity(a: string, b: string, atLeast = 0): number {
   if (a === "" || b === "") return 0;
   if (a === b) return 1;
   const longest = Math.max(a.length, b.length);
-  return Math.max(0, 1 - weightedDistance(a, b) / longest);
+  const maxDist = atLeast > 0 ? (1 - atLeast) * longest + 1e-9 : Infinity;
+  const d = weightedDistance(a, b, maxDist);
+  return d === Infinity ? 0 : Math.max(0, 1 - d / longest);
 }
 
 /** The most a short form can score, so it never counts as a sure match. */
@@ -70,8 +91,8 @@ const MIN_PREFIX_LENGTH = 3;
  * Scores one key as a short form of the other (Harsh → Harshvardhan),
  * by comparing it with the start of the longer key. Capped at PREFIX_CAP.
  */
-export function prefixSimilarity(a: string, b: string): number {
+export function prefixSimilarity(a: string, b: string, atLeast = 0): number {
   const [short, long] = a.length <= b.length ? [a, b] : [b, a];
   if (short.length < MIN_PREFIX_LENGTH || short.length === long.length) return 0;
-  return PREFIX_CAP * nameSimilarity(short, long.slice(0, short.length));
+  return PREFIX_CAP * nameSimilarity(short, long.slice(0, short.length), atLeast / PREFIX_CAP);
 }
