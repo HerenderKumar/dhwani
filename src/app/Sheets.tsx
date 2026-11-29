@@ -12,6 +12,14 @@ interface Props {
   contacts: AppContact[];
   transcript: string;
   dispatch: (e: Event) => void;
+  /** Real mode: real UPI app, calls and WhatsApp. */
+  real: boolean;
+  /** Taps that may open another app; App handles them so the link opens inside the tap. */
+  onConfirmTap: () => void;
+  onLaunch: () => void;
+  onRetryUpi: () => void;
+  onCopyUpi: () => Promise<boolean>;
+  onEditContact: (id: string) => void;
 }
 
 export function Avatar({ name, size = 56 }: { name: string; size?: number }) {
@@ -130,8 +138,39 @@ function CallScreen({ c, t, onEnd }: { c: AppContact; t: UIText; onEnd: () => vo
   );
 }
 
+function UpiRetry(props: Props & { t: UIText }) {
+  const { state, t } = props;
+  const [copied, setCopied] = useState(false);
+  if (state.screen.kind !== "upiRetry") return null;
+  const c = state.screen.draft.contact!;
+  return (
+    <Sheet label={state.reply?.card ?? c.name}>
+      <p className="real-badge">{t.realMoney}</p>
+      <div className="who">
+        <Avatar name={c.name} />
+        <div>
+          <p className="who-name">{c.name}</p>
+          <p className="muted">
+            {formatRupees(state.screen.draft.amount ?? 0)} · {t.upiIdLabel}: {c.upiId}
+          </p>
+        </div>
+      </div>
+      <ReplyLine state={state} />
+      <button className="btn btn-pay" onClick={props.onRetryUpi}>
+        {t.tryAgain}
+      </button>
+      <button className="btn btn-secondary" onClick={async () => setCopied(await props.onCopyUpi())}>
+        {copied ? t.copied : t.copyUpi}
+      </button>
+      <button className="btn btn-secondary" onClick={() => props.dispatch({ type: "cancel" })}>
+        {t.cancel}
+      </button>
+    </Sheet>
+  );
+}
+
 export function Sheets(props: Props) {
-  const { state, dispatch, transcript } = props;
+  const { state, dispatch, transcript, real } = props;
   const t = UI[state.lang];
   const screen = state.screen;
   const cancel = () => dispatch({ type: "cancel" });
@@ -155,11 +194,17 @@ export function Sheets(props: Props) {
         d.action === "pay" ? (screen.big ? t.payBig(amt) : t.pay(amt)) : d.action === "call" ? t.call : t.message;
       return (
         <Sheet label={state.reply?.card ?? c.name} warn={screen.big}>
+          {real && d.action === "pay" && <p className="real-badge">{t.realMoney}</p>}
           <Heard transcript={transcript} />
           <div className="who">
             <Avatar name={c.name} />
             <div>
               <p className="who-name">{c.name}</p>
+              {real && d.action === "pay" && c.upiId && (
+                <p className="muted">
+                  {t.upiIdLabel}: {c.upiId}
+                </p>
+              )}
               {showHeard && (
                 <p className="muted">
                   {t.you_said}: {d.heard}
@@ -177,7 +222,7 @@ export function Sheets(props: Props) {
           <ReplyLine state={state} />
           <button
             className={`btn ${d.action === "pay" ? "btn-pay" : "btn-primary"}${state.pulse ? " pulse" : ""}`}
-            onClick={() => dispatch({ type: "confirmTap" })}
+            onClick={props.onConfirmTap}
           >
             {primary}
           </button>
@@ -268,14 +313,109 @@ export function Sheets(props: Props) {
       return (
         <div className="fullscreen" role="dialog" aria-label={t.handoff}>
           <div className="spinner" aria-hidden />
-          <p className="handoff-text">{t.handoff}</p>
+          <p className="handoff-text">{screen.real ? t.realHandoff : t.handoff}</p>
           <ReplyLine state={state} />
+          {screen.real && cancelButton}
         </div>
       );
+
+    case "launch": {
+      const c = screen.draft.contact!;
+      return (
+        <Sheet label={state.reply?.card ?? c.name}>
+          <div className="who">
+            <Avatar name={c.name} />
+            <div>
+              <p className="who-name">{c.name}</p>
+              <p className="muted">{c.phone}</p>
+            </div>
+          </div>
+          {screen.draft.action === "message" && screen.draft.messageText && <p className="bubble">{screen.draft.messageText}</p>}
+          <ReplyLine state={state} />
+          <button className="btn btn-primary" onClick={props.onLaunch}>
+            {screen.draft.action === "call" ? t.launchCall : t.launchWhatsApp}
+          </button>
+          {cancelButton}
+        </Sheet>
+      );
+    }
+
+    case "needDetail": {
+      const c = screen.draft.contact!;
+      return (
+        <Sheet label={state.reply?.card ?? c.name}>
+          <Heard transcript={transcript} />
+          <div className="who">
+            <Avatar name={c.name} />
+            <p className="who-name">{c.name}</p>
+          </div>
+          <ReplyLine state={state} />
+          <button className="btn btn-primary" onClick={() => props.onEditContact(c.id)}>
+            {t.addInContacts}
+          </button>
+          {cancelButton}
+        </Sheet>
+      );
+    }
+
+    case "paidCheck": {
+      const c = screen.draft.contact!;
+      return (
+        <Sheet label={state.reply?.card ?? c.name}>
+          <p className="real-badge">{t.realMoney}</p>
+          <div className="who">
+            <Avatar name={c.name} />
+            <div>
+              <p className="who-name">{c.name}</p>
+              <p className="muted">{formatRupees(screen.draft.amount ?? 0)}</p>
+            </div>
+          </div>
+          <ReplyLine state={state} />
+          <button className="btn btn-pay" onClick={() => dispatch({ type: "paidAnswer", paid: true })}>
+            {t.yes}
+          </button>
+          <button className="btn btn-secondary" onClick={() => dispatch({ type: "paidAnswer", paid: false })}>
+            {t.no}
+          </button>
+        </Sheet>
+      );
+    }
+
+    case "upiRetry":
+      return <UpiRetry {...props} t={t} />;
 
     case "done": {
       const d = screen.draft;
       const c = d.contact!;
+      if (screen.real && d.action === "call") {
+        return (
+          <div className="fullscreen" role="dialog" aria-label={t.phoneOpened}>
+            <Avatar name={c.name} size={112} />
+            <p className="done-name">{c.name}</p>
+            <p className="handoff-text">{t.phoneOpened}</p>
+          </div>
+        );
+      }
+      if (screen.real && d.action === "message") {
+        return (
+          <div className="fullscreen whatsapp" role="dialog" aria-label={t.whatsAppOpened}>
+            <p className="done-name">{c.name}</p>
+            {d.messageText && <p className="wa-bubble">{d.messageText}</p>}
+            <p className="handoff-text">{t.whatsAppOpened}</p>
+          </div>
+        );
+      }
+      if (screen.reported) {
+        return (
+          <div className="fullscreen paid" role="dialog" aria-label={state.reply?.card}>
+            <div className="tick" aria-hidden>
+              ✓
+            </div>
+            <ReplyLine state={state} />
+            <p className="muted">{t.checkHistory}</p>
+          </div>
+        );
+      }
       if (d.action === "call") return <CallScreen c={c} t={t} onEnd={() => dispatch({ type: "finish" })} />;
       if (d.action === "message") {
         const digits = (c.phone ?? "").replace(/\D/g, "");

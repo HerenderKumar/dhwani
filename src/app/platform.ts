@@ -78,3 +78,82 @@ export function makeRef(): string {
   for (let i = 0; i < 10; i++) digits += Math.floor(Math.random() * 10);
   return `SN${digits}`;
 }
+
+// --- Settings ----------------------------------------------------------------
+
+/**
+ * Where Wispr types. Wispr's Android bubble attaches to the focused field,
+ * so which one works has to be found on a real phone (plan, Phase 0):
+ *   hidden   off-screen input (desktop default)
+ *   underMic transparent input on the page, phone keyboard kept closed
+ *   visible  a normal text field (iPhone, where Wispr is a keyboard)
+ */
+export type InputStyle = "hidden" | "underMic" | "visible";
+
+export interface Settings {
+  /** Real UPI app, real calls and WhatsApp. Off = demo with mocks. */
+  real: boolean;
+  inputStyle: InputStyle;
+  /** Real mode: the most one payment may be while testing. */
+  testCap: number;
+}
+
+const SETTINGS_KEY = "dhwani.settings.v1";
+
+export function defaultSettings(): Settings {
+  const touch = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
+  return { real: false, inputStyle: touch ? "underMic" : "hidden", testCap: 10 };
+}
+
+export function loadSettings(): Settings {
+  return { ...defaultSettings(), ...read<Partial<Settings>>(SETTINGS_KEY, {}) };
+}
+
+export function saveSettings(s: Settings): void {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+}
+
+// --- Opening other apps (must run inside a tap handler) ---------------------
+
+/** upi:// and tel: replace the page's location; the UPI or phone app opens on top. */
+export function openAppLink(url: string): void {
+  window.location.href = url;
+}
+
+/** WhatsApp opens in a new tab or the WhatsApp app. */
+export function openWebLink(url: string): void {
+  window.open(url, "_blank", "noopener");
+}
+
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// --- Phone contacts (Chrome on Android only) --------------------------------
+
+interface ContactsManager {
+  select(props: string[], options: { multiple: boolean }): Promise<{ name?: string[]; tel?: string[] }[]>;
+}
+
+export function canImportContacts(): boolean {
+  return typeof navigator !== "undefined" && "contacts" in navigator && "ContactsManager" in window;
+}
+
+/** Opens the phone's contact picker; returns only what the user picked. */
+export async function importPhoneContacts(): Promise<AppContact[]> {
+  const manager = (navigator as unknown as { contacts: ContactsManager }).contacts;
+  const picked = await manager.select(["name", "tel"], { multiple: true });
+  const stamp = Date.now();
+  return picked
+    .filter((c) => c.name?.[0])
+    .map((c, i) => ({ id: `p${stamp}-${i}`, name: c.name![0]!.trim(), phone: c.tel?.[0]?.trim() }));
+}
+
+export function canScanQr(): boolean {
+  return typeof window !== "undefined" && "BarcodeDetector" in window && !!navigator.mediaDevices?.getUserMedia;
+}

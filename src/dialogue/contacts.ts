@@ -7,6 +7,8 @@ import type { Contact } from "../names/matcher";
 
 export interface AppContact extends Contact {
   phone?: string;
+  /** Needed for real payments: name@bank. */
+  upiId?: string;
 }
 
 const NAMES: [string, string[]?][] = [
@@ -15,6 +17,11 @@ const NAMES: [string, string[]?][] = [
   ["Gurpreet Singh"], ["Harsh"], ["Rahul Verma"], ["Rahul Office"], ["Priya"], ["Ankit"], ["Kamal"], ["Pooja"],
   ["Sunny"], ["Zeeshan Khan"], ["Vikas"],
 ];
+
+/** The demo numbers are made up; real mode must never call or message them. */
+export function isDemoPhone(phone: string | undefined): boolean {
+  return !phone || phone.startsWith("+91 90000 000");
+}
 
 export const DEMO_CONTACTS: AppContact[] = NAMES.map(([name, aliases], i) => ({
   id: `c${i + 1}`,

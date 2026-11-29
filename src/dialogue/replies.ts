@@ -59,6 +59,20 @@ const HINGLISH: Record<string, Template> = {
   R20: (p) => ({ card: `${p.name} ko call lag raha hai.` }),
   R21: (p) => ({ card: `${p.name} ko message bhej diya.` }),
   R22: () => ({ card: "UPI app khul raha hai. PIN ya fingerprint se pakka kijiye." }),
+  // Real mode (phone, real UPI app)
+  R23: (p) => ({ card: `${p.name} ko call karne ke liye button dabaiye.` }),
+  R24: () => ({ card: "WhatsApp kholne ke liye button dabaiye." }),
+  R25: () => ({ card: "WhatsApp khul gaya. Bhejne ke liye Send dabaiye." }),
+  R27: (p) => ({ card: `${p.name} ki UPI ID save nahi hai. Pehle Contacts mein UPI ID jodiye.` }),
+  R28: (p, w) => ({ card: `Testing ke dauraan ek baar mein ${amt(p)} se zyada nahi bhej sakte.`, speech: `Testing ke dauraan ek baar mein ${w(p.amount!)} rupaye se zyada nahi bhej sakte.` }),
+  R29: () => ({ card: "UPI app mein payment ho gaya?" }),
+  R30: (p, w) => ({
+    card: `Aapke UPI app ke hisaab se ${p.name} ko ${amt(p)} bhej diye. History UPI app mein dekhein.`,
+    speech: `Aapke UPI app ke hisaab se ${p.name} ko ${w(p.amount!)} rupaye bhej diye.`,
+  }),
+  R31: () => ({ card: "UPI app nahi khula. Dobara try kijiye, ya UPI ID copy kijiye." }),
+  R32: () => ({ card: "Payment nahi hua? Dobara try kijiye, ya UPI ID copy karke apne UPI app se bhejiye. History bhi check kar lijiye." }),
+  R33: (p) => ({ card: `${p.name} ka asli phone number save nahi hai. Pehle Contacts mein number jodiye.` }),
 };
 
 const ENGLISH: Record<string, Template> = {
@@ -89,6 +103,19 @@ const ENGLISH: Record<string, Template> = {
   R20: (p) => ({ card: `Calling ${p.name}.` }),
   R21: (p) => ({ card: `Message sent to ${p.name}.` }),
   R22: () => ({ card: "Opening your UPI app. Approve with your PIN or fingerprint." }),
+  R23: (p) => ({ card: `Tap the button to call ${p.name}.` }),
+  R24: () => ({ card: "Tap the button to open WhatsApp." }),
+  R25: () => ({ card: "WhatsApp is open. Tap Send to send it." }),
+  R27: (p) => ({ card: `${p.name} has no UPI ID saved. Add one in Contacts first.` }),
+  R28: (p, w) => ({ card: `While testing, the limit is ${amt(p)} per payment.`, speech: `While testing, the limit is ${w(p.amount!)} rupees per payment.` }),
+  R29: () => ({ card: "Did the payment go through in your UPI app?" }),
+  R30: (p, w) => ({
+    card: `Your UPI app says ${amt(p)} was sent to ${p.name}. You can check its history there.`,
+    speech: `Your UPI app says ${w(p.amount!)} rupees was sent to ${p.name}.`,
+  }),
+  R31: () => ({ card: "Your UPI app didn't open. Try again, or copy the UPI ID." }),
+  R32: () => ({ card: "Didn't go through? Try again, or copy the UPI ID and pay in your UPI app. Check its history too." }),
+  R33: (p) => ({ card: `${p.name} has no real phone number saved. Add one in Contacts first.` }),
 };
 
 export function reply(id: string, lang: Lang, params: ReplyParams = {}): Reply {

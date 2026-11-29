@@ -23,6 +23,16 @@ Indian names come out of speech-to-text in many spellings: Saurabh, Sourabh or �
 
 There is no text box: Wispr Flow types into a hidden input that always has focus. The **Debug** toggle at the bottom shows why a contact was picked, plus test sentences you can tap if you don't have Wispr Flow to hand. Contacts are demo data stored on your device; edit them under **Contacts**.
 
+## Real mode (real phone, real UPI app)
+
+Off by default. Turn it on in **⚙️ Settings → Mode → Real**.
+
+- **Payments:** tapping the green button opens your own UPI app (Google Pay, PhonePe, BHIM, Paytm) through a standard `upi://pay` link. Your UPI app asks for your PIN or fingerprint and moves the money. Dhwani never moves money, never sees your PIN, and asks you afterwards whether the payment went through; it never claims success on its own.
+- **Calls and WhatsApp:** open your phone app and WhatsApp. WhatsApp still needs you to tap Send.
+- **Contacts:** a payment needs the contact's UPI ID (type it, or **Scan QR** on Android). Calls and messages need a real phone number; Dhwani never calls the made-up demo numbers. **Import from phone** works in Chrome on Android, after you agree. Contacts stay on your phone.
+- **Testing cap:** payments above ₹10 are blocked until you raise the limit in Settings. Test with ₹1 between your own accounts first.
+- **Where Wispr types:** if Wispr Flow's bubble or keyboard doesn't reach Dhwani on your phone, try the other input styles in Settings.
+
 ## Run it locally
 
 Needs [Bun](https://bun.sh).
@@ -30,7 +40,7 @@ Needs [Bun](https://bun.sh).
 ```sh
 bun install
 bun run dev         # opens the app at http://localhost:5173
-bun test            # 194 tests
+bun test            # 210 tests
 bun run typecheck
 bun run build       # production build in dist/
 ```
@@ -43,7 +53,7 @@ bun run build       # production build in dist/
 | [`src/command/`](src/command) | Understanding the command: action, amount in Hindi or English words, message text, corrections like "nahi nahi" |
 | [`src/dialogue/`](src/dialogue) | The conversation as a pure state machine, and every reply in Hinglish and English |
 | [`src/app/`](src/app) | The voice-first web app (React) |
-| [`test/`](test) | 194 tests, including every acceptance case and user journey |
+| [`test/`](test) | 210 tests, including every acceptance case and user journey |
 
 ## How finding the contact works
 
