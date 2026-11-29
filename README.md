@@ -12,9 +12,6 @@ Indian names come out of speech-to-text in many spellings: Saurabh, Sourabh or à
 
 | Path | What it is |
 |---|---|
-| [`docs/prompt.md`](docs/prompt.md) | Prompt for an AI app builder to make the prototype (under 800 words) |
-| [`docs/prompt-full.md`](docs/prompt-full.md) | The full spec: every reply, every failure case, screens and acceptance tests |
-| [`docs/impact.md`](docs/impact.md) | Who benefits, how many, how we'd measure it, and the main risk |
 | [`src/names/`](src/names) | The name matcher, in TypeScript |
 | [`test/names/`](test/names) | 102 tests, including 20 real-world Hinglish commands |
 
@@ -59,5 +56,5 @@ bun run typecheck
 - **Done:** the name matcher and its tests.
 - **Next:**
   - a parser for Hindi amounts ("dedh hazaar" â†’ 1500)
-  - the confirm-screen app, built from [`docs/prompt.md`](docs/prompt.md)
+  - the voice-first app: a mic screen (no text box), confirm sheets and spoken replies
   - replacing the guessed spellings in the tests (marked `// guess`) with real Wispr Flow output
